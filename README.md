@@ -1,5 +1,9 @@
 # codex-as-subagent
 
+<p align="center">
+  <img src="assets/logo.png" alt="codex-as-subagent logo" width="120" height="120">
+</p>
+
 Use [Codex](https://github.com/openai/codex) as a **non-interactive subagent** for other AI harnesses (Claude Code, Cursor, Antigravity, scripts, etc.) via **CLI** or **MCP** (`npx codex-as-subagent`).
 
 ## Features
@@ -10,6 +14,50 @@ Use [Codex](https://github.com/openai/codex) as a **non-interactive subagent** f
 - **Multi-turn resumable**: Returns `threadId` in structured JSON; pass `--resume <threadId>` (CLI) or `threadId` (MCP) to continue the same conversation.
 - **Custom subagent profiles**: Markdown + YAML frontmatter profiles (built-in `explore` & `implement`, user `~/.config/codex-as-subagent/profiles/*.md`, project `.codex-subagent/profiles/*.md`).
 - **Dual interface**: Works as a machine-readable JSON CLI and as a stdio MCP server (`codex-as-subagent mcp`).
+
+## Install as a Plugin
+
+This repository is packaged as a plugin for both **Claude Code** and **Antigravity**, bundling the `codex` MCP server (`npx -y codex-as-subagent mcp`) and the `codex-subagent` skill ([skills/codex-subagent/SKILL.md](skills/codex-subagent/SKILL.md)).
+
+### Claude Code
+
+If you haven't added [my plugin marketplace](https://github.com/xchacha20-poly1305/agent-plugins) yet, add it first:
+
+```shell
+claude plugin marketplace add https://github.com/xchacha20-poly1305/agent-plugins.git
+```
+
+Install the plugin:
+
+```shell
+claude plugin install codex-as-subagent@anrong-plugins
+```
+
+Update the plugin:
+
+```shell
+claude plugin update codex-as-subagent@anrong-plugins
+```
+
+To test a local checkout for a single session without installing:
+
+```shell
+claude --plugin-dir ./codex-as-subagent
+```
+
+### Antigravity
+
+Install the plugin:
+
+```shell
+agy plugin install https://github.com/xchacha20-poly1305/codex-as-subagent
+```
+
+Update the plugin (re-run `install` to pull the latest version):
+
+```shell
+agy plugin install https://github.com/xchacha20-poly1305/codex-as-subagent
+```
 
 ## Quick Start
 
@@ -91,3 +139,9 @@ Precedence (highest to lowest):
 ## Harness Skill Reference
 
 See [skills/codex-subagent/SKILL.md](skills/codex-subagent/SKILL.md) for a ready-to-adapt skill guide for delegating work from another agent harness.
+
+## License
+
+[MIT](./LICENSE)
+
+Icon inspired by [ko](https://aicubby.app/zh/resources/stickers/ko)

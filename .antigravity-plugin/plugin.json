@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "codex-as-subagent",
+  "displayName": "Codex Subagent",
+  "version": "0.1.1",
+  "description": "Delegate codebase exploration, concrete implementation, and focused code reviews to Codex via CLI or MCP with daemon-first execution.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Check Codex backend status and available subagent profiles",
+    "Use Codex explore profile to map the architecture of this repository",
+    "Delegate a focused code review of my current git diff to Codex"
+  ],
+  "author": {
+    "name": "xchacha20-poly1305",
+    "url": "https://github.com/xchacha20-poly1305"
+  },
+  "homepage": "https://github.com/xchacha20-poly1305/codex-as-subagent#readme",
+  "repository": "https://github.com/xchacha20-poly1305/codex-as-subagent",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "subagent",
+    "mcp",
+    "cli",
+    "code-review",
+    "delegation"
+  ]
+}
