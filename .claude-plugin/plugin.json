@@ -1,7 +1,7 @@
 {
   "name": "codex-as-subagent",
   "displayName": "Codex Subagent",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Delegate codebase exploration, concrete implementation, and focused code reviews to Codex via CLI or MCP with daemon-first execution.",
   "icon": "./assets/logo.png",
   "author": {
