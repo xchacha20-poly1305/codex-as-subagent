@@ -19,3 +19,4 @@ export {
   parseDaemonEndpoint,
 } from "./transport/websocket.js";
 export type * from "./types.js";
+export { PACKAGE_VERSION } from "./version.js";

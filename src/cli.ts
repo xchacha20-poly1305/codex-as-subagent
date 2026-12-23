@@ -6,6 +6,7 @@ import { startMcpServer } from "./mcp.js";
 import { loadProfiles } from "./profiles.js";
 import { getBackendStatus, runSubagent } from "./runner.js";
 import { DaemonConnectionError } from "./transport/connect.js";
+import { PACKAGE_VERSION } from "./version.js";
 import type {
   ApprovalPolicy,
   ErrorOutput,
@@ -62,7 +63,7 @@ async function main(): Promise<void> {
     .description(
       "Run Codex as a non-interactive subagent (daemon-first with automatic CLI fallback) or start an MCP server.",
     )
-    .version("0.1.0")
+    .version(PACKAGE_VERSION)
     .enablePositionalOptions();
 
   // Default command: run a Codex turn

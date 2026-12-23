@@ -4,6 +4,7 @@ import { z } from "zod";
 import { loadProfiles } from "./profiles.js";
 import { getBackendStatus, runSubagent } from "./runner.js";
 import type { DaemonOptions } from "./types.js";
+import { PACKAGE_VERSION } from "./version.js";
 
 export interface McpServerDefaults extends DaemonOptions {
   cwd?: string;
@@ -13,7 +14,7 @@ export interface McpServerDefaults extends DaemonOptions {
 export async function startMcpServer(defaults: McpServerDefaults = {}): Promise<void> {
   const server = new McpServer({
     name: "codex-as-subagent",
-    version: "0.1.0",
+    version: PACKAGE_VERSION,
   });
 
   server.registerTool(

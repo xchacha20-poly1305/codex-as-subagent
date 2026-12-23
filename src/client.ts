@@ -23,6 +23,7 @@ import type {
   SandboxMode,
   TokenUsageSummary,
 } from "./types.js";
+import { PACKAGE_VERSION } from "./version.js";
 
 export interface TurnExecutionParams {
   prompt: string;
@@ -215,7 +216,7 @@ export class AppServerClient {
         clientInfo: {
           name: "codex-as-subagent",
           title: "Codex as Subagent",
-          version: "0.1.0",
+          version: PACKAGE_VERSION,
         },
         capabilities: {
           experimentalApi: true,
