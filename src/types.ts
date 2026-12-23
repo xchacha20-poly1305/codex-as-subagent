@@ -13,6 +13,10 @@ export type ReasoningEffort =
   | "ultra"
   | "persistent";
 
+export type ServiceTier = "priority" | "default" | "flex";
+
+export type ServiceTierInput = ServiceTier | "fast";
+
 export type BackendKind = "daemon" | "stdio";
 
 export interface DaemonOptions {
@@ -33,6 +37,7 @@ export interface SubagentProfile {
   description?: string;
   model?: string;
   effort?: ReasoningEffort;
+  serviceTier?: ServiceTier;
   sandbox?: SandboxMode;
   approval?: ApprovalPolicy;
   alwaysApprove?: boolean;
@@ -50,6 +55,8 @@ export interface RunOptions extends DaemonOptions {
   cwd?: string;
   model?: string;
   effort?: ReasoningEffort;
+  serviceTier?: ServiceTierInput;
+  fast?: boolean;
   images?: string[];
   sandbox?: SandboxMode;
   approval?: ApprovalPolicy;
@@ -91,6 +98,7 @@ export interface RunResult {
   endpoint: string;
   fallbackReason?: string;
   model?: string;
+  serviceTier?: ServiceTier;
   profile?: string;
   durationMs: number;
   usage?: TokenUsageSummary;
@@ -107,6 +115,27 @@ export interface ErrorOutput {
   threadId?: string;
 }
 
+export interface AccountStatus {
+  type: string;
+  email?: string;
+  planType?: string;
+  planDisplayName?: string;
+  isBusiness: boolean;
+  isEnterprise: boolean;
+  workspaceName?: string;
+}
+
+export interface FastModeStatus {
+  configuredServiceTier: string | null;
+  enabledByDefault: boolean;
+  allowed: boolean;
+  recommended: boolean;
+  requiresUserConfirmation: boolean;
+  promoActive: boolean;
+  freePromoUntil: string;
+  reason: string;
+}
+
 export interface BackendStatus {
   daemon: {
     endpoint: string;
@@ -121,4 +150,6 @@ export interface BackendStatus {
     version?: string;
     error?: string;
   };
+  account?: AccountStatus;
+  fastMode?: FastModeStatus;
 }

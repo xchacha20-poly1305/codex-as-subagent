@@ -10,6 +10,17 @@ export {
 } from "./profiles.js";
 export { getBackendStatus, runSubagent } from "./runner.js";
 export {
+  buildAccountStatus,
+  evaluateFastModeStatus,
+  FAST_MODE_FREE_PROMO_END,
+  getPlanDisplayName,
+  isBusinessOrEnterprisePlan,
+  isBusinessPlan,
+  isEnterprisePlan,
+  normalizeServiceTier,
+  resolveServiceTierOption,
+} from "./subscription.js";
+export {
   connectBackend,
   connectDaemon,
   DaemonConnectionError,

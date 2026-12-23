@@ -35,6 +35,13 @@ Notes on `--effort`:
 - `persistent` (`gpt-6.3-astra` only): keep working continuously on long-running tasks.
 - `gpt-6.3-astra` and `gpt-6.2-sol` also support internal `multi_agent_v2_in_code_mode` delegation and `literature_search_query`; `gpt-6-luna` does not support `ultra`/`persistent` or automatic multi-agent delegation.
 
+## Fast Mode (`--fast` / `serviceTier`)
+
+Check `codex_status` (MCP) or `codex-as-subagent status` (CLI) to inspect `account` (`planType`, `planDisplayName`, `isBusiness`, `isEnterprise`) and `fastMode` (`allowed`, `recommended`, `requiresUserConfirmation`, `freePromoUntil`):
+
+- **Before `2027-01-01` on Business / Enterprise plans** (`fastMode.recommended === true`): Fast mode (`priority`) has **no extra cost** during the promotion — **recommended** to enable (`fast: true` / `serviceTier: "priority"` in MCP, or `--fast` in CLI).
+- **Otherwise** (non-Business/Enterprise plans, on/after `2027-01-01`, or when `fastMode.requiresUserConfirmation === true`): Fast mode incurs extra usage/cost — **only** enable it after explicit user confirmation. Use `fast: false` / `--no-fast` (`serviceTier: "default"`) if you need to force standard speed.
+
 ## Using MCP Mode (Preferred when configured)
 
 Call the `codex` MCP tool:

@@ -12,6 +12,7 @@ import type {
   ErrorOutput,
   ReasoningEffort,
   SandboxMode,
+  ServiceTierInput,
 } from "./types.js";
 
 function collectList(value: string, previous: string[]): string[] {
@@ -80,6 +81,12 @@ async function main(): Promise<void> {
       "--effort <level>",
       "Reasoning effort: none | minimal | low | medium | high | xhigh | max | ultra | persistent",
     )
+    .option(
+      "--service-tier <tier>",
+      "Service tier override: priority | fast | default | flex",
+    )
+    .option("--fast", "Enable Fast mode (shorthand for --service-tier priority)")
+    .option("--no-fast", "Disable Fast mode (shorthand for --service-tier default)")
     .option("-i, --image <pathOrUrl>", "Attach image path or URL (repeatable)", collectList, [])
     .option(
       "-s, --sandbox <mode>",
@@ -154,6 +161,7 @@ async function main(): Promise<void> {
 
         const noDaemon = opts.daemon === false ? true : undefined;
         const explicitDaemon = typeof opts.daemon === "string" ? opts.daemon : undefined;
+        const fastFlag = typeof opts.fast === "boolean" ? opts.fast : undefined;
 
         const result = await runSubagent({
           prompt,
@@ -163,6 +171,8 @@ async function main(): Promise<void> {
           cwd: typeof opts.cwd === "string" ? opts.cwd : undefined,
           model: typeof opts.model === "string" ? opts.model : undefined,
           effort: opts.effort as ReasoningEffort | undefined,
+          serviceTier: opts.serviceTier as ServiceTierInput | undefined,
+          fast: fastFlag,
           images: Array.isArray(opts.image) && opts.image.length > 0 ? opts.image : undefined,
           sandbox: opts.sandbox as SandboxMode | undefined,
           approval: opts.approval as ApprovalPolicy | undefined,

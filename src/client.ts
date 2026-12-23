@@ -1,5 +1,8 @@
 import path from "node:path";
 import {
+  type ConfigReadResponse,
+  type ConfigRequirementsReadResponse,
+  type GetAccountResponse,
   type InitializeResponse,
   isJsonRpcNotification,
   isJsonRpcRequest,
@@ -21,6 +24,7 @@ import type {
   FileChangeRecord,
   ReasoningEffort,
   SandboxMode,
+  ServiceTier,
   TokenUsageSummary,
 } from "./types.js";
 import { PACKAGE_VERSION } from "./version.js";
@@ -31,6 +35,7 @@ export interface TurnExecutionParams {
   cwd?: string;
   model?: string;
   effort?: ReasoningEffort;
+  serviceTier?: ServiceTier;
   images?: string[];
   sandbox?: SandboxMode;
   approval?: ApprovalPolicy;
@@ -49,6 +54,7 @@ export interface TurnExecutionResult {
   turnId: string;
   status: "completed" | "interrupted" | "failed";
   model?: string;
+  serviceTier?: ServiceTier;
   durationMs: number;
   usage?: TokenUsageSummary;
   changedFiles?: FileChangeRecord[];
@@ -228,6 +234,26 @@ export class AppServerClient {
     return res;
   }
 
+  async getAccount(timeoutMs = 5000): Promise<GetAccountResponse> {
+    return await this.request<GetAccountResponse>(
+      "account/read",
+      { refreshToken: false },
+      timeoutMs,
+    );
+  }
+
+  async getConfig(timeoutMs = 5000): Promise<ConfigReadResponse> {
+    return await this.request<ConfigReadResponse>("config/read", {}, timeoutMs);
+  }
+
+  async getConfigRequirements(timeoutMs = 5000): Promise<ConfigRequirementsReadResponse> {
+    return await this.request<ConfigRequirementsReadResponse>(
+      "configRequirements/read",
+      {},
+      timeoutMs,
+    );
+  }
+
   async runTurn(params: TurnExecutionParams): Promise<TurnExecutionResult> {
     const startedAt = Date.now();
     const cwd = params.cwd ? path.resolve(params.cwd) : process.cwd();
@@ -306,6 +332,7 @@ export class AppServerClient {
     // Start or resume thread. Omit optional overrides so ~/.codex/config.toml defaults are inherited.
     const threadParams: Record<string, unknown> = { cwd };
     if (params.model !== undefined) threadParams.model = params.model;
+    if (params.serviceTier !== undefined) threadParams.serviceTier = params.serviceTier;
     if (effectiveSandbox !== undefined) threadParams.sandbox = effectiveSandbox;
     if (effectiveApproval !== undefined) threadParams.approvalPolicy = effectiveApproval;
     if (params.developerInstructions !== undefined) {
@@ -470,6 +497,7 @@ export class AppServerClient {
             turnId: turn.id,
             status,
             model: resolvedModel,
+            ...(params.serviceTier ? { serviceTier: params.serviceTier } : {}),
             durationMs,
             ...(usage ? { usage } : {}),
             ...(changedFiles.length > 0 ? { changedFiles } : {}),
@@ -496,6 +524,7 @@ export class AppServerClient {
       };
       if (params.model !== undefined) turnStartParams.model = params.model;
       if (params.effort !== undefined) turnStartParams.effort = params.effort;
+      if (params.serviceTier !== undefined) turnStartParams.serviceTier = params.serviceTier;
       if (effectiveApproval !== undefined) turnStartParams.approvalPolicy = effectiveApproval;
       if (params.outputSchema !== undefined) turnStartParams.outputSchema = params.outputSchema;
 

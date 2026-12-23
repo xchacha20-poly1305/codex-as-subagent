@@ -81,9 +81,14 @@ cat prompt.txt | npx codex-as-subagent --model luna --text
 npx codex-as-subagent --no-daemon "Skip daemon and use local CLI"
 npx codex-as-subagent --daemon ws://127.0.0.1:4500 --daemon-token-env CODEX_DAEMON_TOKEN "Use remote daemon"
 
-# Inspect backend status & available profiles
+# Inspect backend status, subscription plan, Fast mode recommendation & available profiles
 npx codex-as-subagent status
 npx codex-as-subagent profiles
+
+# Control Fast mode (service tier)
+npx codex-as-subagent --fast "Run with Fast mode (serviceTier: priority)"
+npx codex-as-subagent --no-fast "Force standard speed (serviceTier: default)"
+npx codex-as-subagent --service-tier flex "Run with Flex tier"
 ```
 
 ### MCP Server Mode
@@ -108,8 +113,8 @@ Optional MCP server flags:
 - `--profile-dir <dir>`: add a custom directory of `*.md` profiles
 
 Exposed MCP tools:
-- `codex`: run a new turn or resume an existing `threadId`
-- `codex_status`: check daemon and local `codex` CLI availability
+- `codex`: run a new turn or resume an existing `threadId` (supports `fast` / `serviceTier`)
+- `codex_status`: check daemon & local `codex` CLI availability, account subscription (`planType`, `planDisplayName`, `isBusiness`, `isEnterprise`), and Fast mode availability/recommendation
 - `codex_profiles`: list available subagent profiles
 
 ## Subagent Profiles

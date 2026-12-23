@@ -1,6 +1,12 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import type { AppServerClient } from "./client.js";
 import { resolveProfile } from "./profiles.js";
+import {
+  buildAccountStatus,
+  evaluateFastModeStatus,
+  resolveServiceTierOption,
+} from "./subscription.js";
 import {
   connectBackend,
   connectDaemon,
@@ -8,7 +14,14 @@ import {
   resolveExplicitDaemon,
 } from "./transport/connect.js";
 import { getDefaultDaemonSocketPath } from "./transport/websocket.js";
-import type { BackendStatus, DaemonOptions, RunOptions, RunResult } from "./types.js";
+import type {
+  AccountStatus,
+  BackendStatus,
+  DaemonOptions,
+  FastModeStatus,
+  RunOptions,
+  RunResult,
+} from "./types.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -42,6 +55,8 @@ export async function runSubagent(options: RunOptions): Promise<RunResult> {
   // Merge precedence: explicit options > profile > ~/.codex/config.toml (omitted)
   const model = options.model ?? profileDef?.model;
   const effort = options.effort ?? profileDef?.effort;
+  const serviceTier =
+    resolveServiceTierOption(options.serviceTier, options.fast) ?? profileDef?.serviceTier;
   const sandbox = options.sandbox ?? profileDef?.sandbox;
   const approval = options.approval ?? profileDef?.approval;
   const alwaysApprove = options.alwaysApprove ?? profileDef?.alwaysApprove;
@@ -65,6 +80,7 @@ export async function runSubagent(options: RunOptions): Promise<RunResult> {
       cwd: options.cwd,
       model,
       effort,
+      serviceTier,
       images: options.images,
       sandbox,
       approval,
@@ -86,6 +102,7 @@ export async function runSubagent(options: RunOptions): Promise<RunResult> {
       endpoint: conn.endpoint,
       ...(conn.fallbackReason ? { fallbackReason: conn.fallbackReason } : {}),
       ...(turnResult.model ? { model: turnResult.model } : {}),
+      ...(turnResult.serviceTier ? { serviceTier: turnResult.serviceTier } : {}),
       ...(profileDef ? { profile: profileDef.name } : {}),
       durationMs: turnResult.durationMs,
       ...(turnResult.usage ? { usage: turnResult.usage } : {}),
@@ -100,11 +117,50 @@ export async function runSubagent(options: RunOptions): Promise<RunResult> {
   }
 }
 
+async function probeAccountAndFastMode(
+  client: AppServerClient,
+): Promise<{ account?: AccountStatus; fastMode?: FastModeStatus }> {
+  const [accountRes, configRes, reqRes] = await Promise.allSettled([
+    client.getAccount(5000),
+    client.getConfig(5000),
+    client.getConfigRequirements(5000),
+  ]);
+
+  const rawAccount = accountRes.status === "fulfilled" ? accountRes.value.account : undefined;
+  const account = buildAccountStatus(rawAccount);
+
+  const configuredServiceTier =
+    configRes.status === "fulfilled" ? (configRes.value.config?.service_tier ?? null) : null;
+  const featureReqs =
+    reqRes.status === "fulfilled"
+      ? reqRes.value.requirements?.featureRequirements
+      : undefined;
+  const fastModeAllowed = featureReqs?.fast_mode !== false;
+
+  const fastMode =
+    accountRes.status === "fulfilled" ||
+    configRes.status === "fulfilled" ||
+    reqRes.status === "fulfilled"
+      ? evaluateFastModeStatus({
+          planType: account?.planType,
+          configuredServiceTier,
+          allowed: fastModeAllowed,
+        })
+      : undefined;
+
+  return {
+    ...(account ? { account } : {}),
+    ...(fastMode ? { fastMode } : {}),
+  };
+}
+
 export async function getBackendStatus(options: DaemonOptions = {}): Promise<BackendStatus> {
   const endpoint =
     resolveExplicitDaemon(options.daemon) ?? `unix://${getDefaultDaemonSocketPath()}`;
   const token = resolveDaemonToken(options.daemonToken);
   const bin = options.codexBin || process.env.CODEX_BIN || "codex";
+
+  let probed: { account?: AccountStatus; fastMode?: FastModeStatus } = {};
 
   const [daemonStatus, cliStatus] = await Promise.all([
     (async () => {
@@ -119,7 +175,11 @@ export async function getBackendStatus(options: DaemonOptions = {}): Promise<Bac
         const conn = await connectDaemon(endpoint, token, options.connectTimeoutMs ?? 2500);
         const userAgent = conn.userAgent;
         const resolvedEndpoint = conn.endpoint;
-        await conn.client.close();
+        try {
+          probed = await probeAccountAndFastMode(conn.client);
+        } finally {
+          await conn.client.close();
+        }
         return {
           endpoint: resolvedEndpoint,
           available: true,
@@ -154,8 +214,27 @@ export async function getBackendStatus(options: DaemonOptions = {}): Promise<Bac
     })(),
   ]);
 
+  if (!daemonStatus.available && cliStatus.available && !probed.account && !probed.fastMode) {
+    try {
+      const conn = await connectBackend({
+        noDaemon: true,
+        codexBin: bin,
+        connectTimeoutMs: options.connectTimeoutMs ?? 5000,
+      });
+      try {
+        probed = await probeAccountAndFastMode(conn.client);
+      } finally {
+        await conn.client.close();
+      }
+    } catch {
+      // Best-effort probe; keep basic backend status
+    }
+  }
+
   return {
     daemon: daemonStatus,
     cli: cliStatus,
+    ...(probed.account ? { account: probed.account } : {}),
+    ...(probed.fastMode ? { fastMode: probed.fastMode } : {}),
   };
 }

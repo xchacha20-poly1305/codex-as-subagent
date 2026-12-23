@@ -112,3 +112,31 @@ export interface WireTurn {
   error?: { message?: string; [key: string]: unknown } | null;
   durationMs?: number | null;
 }
+
+export interface GetAccountResponse {
+  account: {
+    type: string;
+    email?: string | null;
+    planType?: string | null;
+    workspaceName?: string | null;
+  } | null;
+  userId?: string | null;
+  requiresOpenaiAuth?: boolean;
+}
+
+export interface ConfigReadResponse {
+  config?: {
+    model?: string | null;
+    service_tier?: string | null;
+    features?: Record<string, unknown> | null;
+    [key: string]: unknown;
+  };
+}
+
+export interface ConfigRequirementsReadResponse {
+  supportsIndependentSpeedModes?: boolean;
+  requirements?: {
+    featureRequirements?: Record<string, boolean> | null;
+    [key: string]: unknown;
+  } | null;
+}

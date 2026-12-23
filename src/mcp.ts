@@ -42,6 +42,18 @@ export async function startMcpServer(defaults: McpServerDefaults = {}): Promise<
           .enum(["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent"])
           .optional()
           .describe("Reasoning effort level."),
+        serviceTier: z
+          .enum(["priority", "fast", "default", "flex"])
+          .optional()
+          .describe(
+            "Service tier override: 'priority'/'fast' enables Fast mode, 'default' forces standard speed, 'flex' uses Flex tier. Omit to inherit ~/.codex/config.toml.",
+          ),
+        fast: z
+          .boolean()
+          .optional()
+          .describe(
+            "Shorthand for Fast mode: true maps to serviceTier='priority', false maps to serviceTier='default'. Check codex_status first: recommended on Business/Enterprise plans before 2027-01-01 (free promo); otherwise enable only with explicit user confirmation.",
+          ),
         images: z
           .array(z.string())
           .optional()
@@ -100,6 +112,8 @@ export async function startMcpServer(defaults: McpServerDefaults = {}): Promise<
           cwd: args.cwd ?? defaults.cwd,
           model: args.model,
           effort: args.effort,
+          serviceTier: args.serviceTier,
+          fast: args.fast,
           images: args.images,
           sandbox: args.sandbox,
           approval: args.approval,
@@ -146,7 +160,7 @@ export async function startMcpServer(defaults: McpServerDefaults = {}): Promise<
     {
       title: "Check Codex Backend Status",
       description:
-        "Check whether the Codex app-server daemon and local Codex CLI binary are reachable.",
+        "Check Codex daemon and local CLI reachability, current account subscription (planType, planDisplayName, isBusiness, isEnterprise), and Fast mode availability/recommendation.",
       inputSchema: {
         daemon: z
           .string()

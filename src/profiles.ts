@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import YAML from "yaml";
+import { normalizeServiceTier } from "./subscription.js";
 import type {
   ApprovalPolicy,
   ReasoningEffort,
@@ -124,6 +125,15 @@ export function parseProfileMarkdown(
     VALID_EFFORTS.has(frontmatter.effort as ReasoningEffort)
   ) {
     profile.effort = frontmatter.effort as ReasoningEffort;
+  }
+  const rawServiceTier = frontmatter.serviceTier ?? frontmatter.service_tier;
+  if (typeof rawServiceTier === "string") {
+    const normalizedTier = normalizeServiceTier(rawServiceTier);
+    if (normalizedTier) {
+      profile.serviceTier = normalizedTier;
+    }
+  } else if (typeof frontmatter.fast === "boolean") {
+    profile.serviceTier = frontmatter.fast ? "priority" : "default";
   }
   if (
     typeof frontmatter.sandbox === "string" &&
