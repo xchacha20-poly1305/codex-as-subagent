@@ -1,0 +1,124 @@
+export type SandboxMode = "read-only" | "workspace-write" | "danger-full-access";
+
+export type ApprovalPolicy = "untrusted" | "on-request" | "never";
+
+export type ReasoningEffort =
+  | "none"
+  | "minimal"
+  | "low"
+  | "medium"
+  | "high"
+  | "xhigh"
+  | "max"
+  | "ultra"
+  | "persistent";
+
+export type BackendKind = "daemon" | "stdio";
+
+export interface DaemonOptions {
+  /** Explicit daemon URL: unix://[path], ws://host:port, or wss://host:port */
+  daemon?: string;
+  /** Disable daemon completely and go straight to local CLI stdio fallback */
+  noDaemon?: boolean;
+  /** Optional bearer/capability token for remote ws:// or wss:// daemons */
+  daemonToken?: string;
+  /** Path or command name of the codex binary (default: "codex") */
+  codexBin?: string;
+  /** Timeout in ms for daemon connect + initialize handshake (default: 2500) */
+  connectTimeoutMs?: number;
+}
+
+export interface SubagentProfile {
+  name: string;
+  description?: string;
+  model?: string;
+  effort?: ReasoningEffort;
+  sandbox?: SandboxMode;
+  approval?: ApprovalPolicy;
+  alwaysApprove?: boolean;
+  ephemeral?: boolean;
+  developerInstructions?: string;
+  source: "builtin" | "user" | "project" | "custom";
+  filePath?: string;
+}
+
+export interface RunOptions extends DaemonOptions {
+  prompt: string;
+  threadId?: string;
+  profile?: string;
+  profileDir?: string;
+  cwd?: string;
+  model?: string;
+  effort?: ReasoningEffort;
+  images?: string[];
+  sandbox?: SandboxMode;
+  approval?: ApprovalPolicy;
+  alwaysApprove?: boolean;
+  yolo?: boolean;
+  ephemeral?: boolean;
+  developerInstructions?: string;
+  outputSchema?: unknown;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+export interface TokenUsageSummary {
+  inputTokens: number;
+  cachedInputTokens: number;
+  cacheWriteInputTokens: number;
+  outputTokens: number;
+  reasoningOutputTokens: number;
+  totalTokens: number;
+  modelContextWindow?: number | null;
+}
+
+export interface DeclinedApprovalRecord {
+  method: string;
+  summary: string;
+}
+
+export interface FileChangeRecord {
+  path: string;
+  kind?: string;
+}
+
+export interface RunResult {
+  text: string;
+  threadId: string;
+  turnId: string;
+  status: "completed" | "interrupted" | "failed";
+  backend: BackendKind;
+  endpoint: string;
+  fallbackReason?: string;
+  model?: string;
+  profile?: string;
+  durationMs: number;
+  usage?: TokenUsageSummary;
+  changedFiles?: FileChangeRecord[];
+  declinedApprovals?: DeclinedApprovalRecord[];
+  error?: string;
+}
+
+export interface ErrorOutput {
+  type: "error";
+  message: string;
+  code?: string;
+  backend?: BackendKind;
+  threadId?: string;
+}
+
+export interface BackendStatus {
+  daemon: {
+    endpoint: string;
+    available: boolean;
+    version?: string;
+    userAgent?: string;
+    error?: string;
+  };
+  cli: {
+    bin: string;
+    available: boolean;
+    version?: string;
+    error?: string;
+  };
+}

@@ -1,0 +1,93 @@
+# codex-as-subagent
+
+Use [Codex](https://github.com/openai/codex) as a **non-interactive subagent** for other AI harnesses (Claude Code, Cursor, Antigravity, scripts, etc.) via **CLI** or **MCP** (`npx codex-as-subagent`).
+
+## Features
+
+- **Daemon-first, CLI fallback**: Connects to a running Codex `app-server` daemon (`$CODEX_HOME/app-server-control/app-server-control.sock` via WebSocket-over-Unix-Socket, or an explicit `unix://` / `ws://` / `wss://` endpoint) using the native v2 JSON-RPC protocol, and automatically falls back to `codex app-server --listen stdio://` if no local daemon is running.
+- **Explicit daemon fail-fast**: Passing `--daemon <url>` fails fast if unreachable instead of silently falling back; passing `--no-daemon` skips daemon discovery completely. Never auto-starts a daemon.
+- **Never hangs on interactive prompts**: Inherits `~/.codex/config.toml` by default, and automatically declines any interactive approval/user-input/elicitation request from Codex unless `--always-approve`, `--approval never`, or `--yolo` is specified.
+- **Multi-turn resumable**: Returns `threadId` in structured JSON; pass `--resume <threadId>` (CLI) or `threadId` (MCP) to continue the same conversation.
+- **Custom subagent profiles**: Markdown + YAML frontmatter profiles (built-in `explore` & `implement`, user `~/.config/codex-as-subagent/profiles/*.md`, project `.codex-subagent/profiles/*.md`).
+- **Dual interface**: Works as a machine-readable JSON CLI and as a stdio MCP server (`codex-as-subagent mcp`).
+
+## Quick Start
+
+### CLI
+
+```bash
+# Run a new subagent turn (outputs structured JSON by default)
+npx codex-as-subagent "Summarize the architecture of src/"
+
+# Use a built-in profile
+npx codex-as-subagent --profile explore "Where is the WebSocket handshake implemented?"
+
+# Resume an existing thread
+npx codex-as-subagent --resume "<threadId>" "Now check error handling in that file"
+
+# Read prompt from file or stdin
+npx codex-as-subagent --prompt-file /tmp/plan.md --profile implement --always-approve
+cat prompt.txt | npx codex-as-subagent --model luna --text
+
+# Daemon control
+npx codex-as-subagent --no-daemon "Skip daemon and use local CLI"
+npx codex-as-subagent --daemon ws://127.0.0.1:4500 --daemon-token-env CODEX_DAEMON_TOKEN "Use remote daemon"
+
+# Inspect backend status & available profiles
+npx codex-as-subagent status
+npx codex-as-subagent profiles
+```
+
+### MCP Server Mode
+
+Add to your harness's MCP configuration (e.g. Claude Code `.mcp.json` / `~/.claude.json`):
+
+```json
+{
+  "mcpServers": {
+    "codex-subagent": {
+      "command": "npx",
+      "args": ["-y", "codex-as-subagent", "mcp"]
+    }
+  }
+}
+```
+
+Optional MCP server flags:
+- `--no-daemon`: always use local CLI fallback
+- `--daemon <url>`: connect to a specific daemon (`unix://...`, `ws://...`, `wss://...`)
+- `--daemon-token-env <VAR>`: read bearer token from an environment variable
+- `--profile-dir <dir>`: add a custom directory of `*.md` profiles
+
+Exposed MCP tools:
+- `codex`: run a new turn or resume an existing `threadId`
+- `codex_status`: check daemon and local `codex` CLI availability
+- `codex_profiles`: list available subagent profiles
+
+## Subagent Profiles
+
+Create Markdown files with YAML frontmatter in `.codex-subagent/profiles/<name>.md` (project) or `~/.config/codex-as-subagent/profiles/<name>.md` (user):
+
+```markdown
+---
+description: Careful security-focused code reviewer
+model: luna
+effort: medium
+sandbox: read-only
+---
+
+Review the specified files for security issues, race conditions, and edge cases.
+Cite exact file paths and line numbers. Do not modify any files.
+```
+
+Precedence (highest to lowest):
+1. Explicit CLI flags / MCP tool arguments
+2. `--profile-dir` custom directory
+3. Project `.codex-subagent/profiles/*.md`
+4. User `~/.config/codex-as-subagent/profiles/*.md`
+5. Built-in profiles (`explore`, `implement`)
+6. `~/.codex/config.toml` defaults
+
+## Harness Skill Reference
+
+See [skills/codex-subagent/SKILL.md](skills/codex-subagent/SKILL.md) for a ready-to-adapt skill guide for delegating work from another agent harness.
