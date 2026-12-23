@@ -17,7 +17,7 @@ Use [Codex](https://github.com/openai/codex) as a **non-interactive subagent** f
 
 ## Install as a Plugin
 
-This repository is packaged as a plugin for both **Claude Code** and **Antigravity**, bundling the `codex` MCP server (`npx -y codex-as-subagent mcp`) and the `codex-subagent` skill ([skills/codex-subagent/SKILL.md](skills/codex-subagent/SKILL.md)).
+This repository is packaged as a plugin for both **Claude Code** and **Antigravity**, bundling the `codex` MCP server (`npx -y --quiet codex-as-subagent@latest mcp`) and the `codex-subagent` skill ([skills/codex-subagent/SKILL.md](skills/codex-subagent/SKILL.md)).
 
 ### Claude Code
 

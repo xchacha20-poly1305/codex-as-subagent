@@ -2,7 +2,7 @@
   "mcpServers": {
     "codex": {
       "command": "npx",
-      "args": ["-y", "codex-as-subagent", "mcp"]
+      "args": ["-y", "--quiet", "codex-as-subagent@latest", "mcp"]
     }
   }
 }
