@@ -1,6 +1,6 @@
 {
   "name": "codex-as-subagent",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Use Codex as a non-interactive subagent for other AI harnesses via CLI and MCP, preferring a running Codex app-server daemon with automatic CLI fallback.",
   "license": "MIT",
   "author": "xchacha20-poly1305",
