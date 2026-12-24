@@ -5,49 +5,47 @@ import type {
   JSONRPCNotification,
   JSONRPCRequest,
   JSONRPCResponse,
-} from "./protocol/generated/jsonrpc.js";
-import type { RequestId } from "./protocol/generated/RequestId.js";
+  RequestId,
+  v2,
+} from "./protocol/generated.js";
 
-export type * from "./protocol/generated/index.js";
-export type * from "./protocol/generated/jsonrpc.js";
-export type { JsonValue } from "./protocol/generated/serde_json/JsonValue.js";
-export type {
-  Account,
-  AskForApproval,
-  CommandExecutionRequestApprovalParams,
-  CommandExecutionRequestApprovalResponse,
-  ConfigReadParams,
-  ConfigReadResponse,
-  ConfigRequirementsReadResponse,
-  FileChangeRequestApprovalParams,
-  FileChangeRequestApprovalResponse,
-  GetAccountParams,
-  GetAccountResponse,
-  ItemCompletedNotification,
-  McpServerElicitationRequestParams,
-  McpServerElicitationRequestResponse,
-  PermissionsRequestApprovalParams,
-  PermissionsRequestApprovalResponse,
-  SandboxMode,
-  ThreadItem,
-  ThreadResumeParams,
-  ThreadResumeResponse,
-  ThreadStartParams,
-  ThreadStartResponse,
-  ThreadTokenUsage,
-  ThreadTokenUsageUpdatedNotification,
-  TokenUsageBreakdown,
-  ToolRequestUserInputParams,
-  ToolRequestUserInputResponse,
-  Turn,
-  TurnCompletedNotification,
-  TurnInterruptParams,
-  TurnInterruptResponse,
-  TurnStartParams,
-  TurnStartResponse,
-  TurnStartedNotification,
-  UserInput,
-} from "./protocol/generated/v2/index.js";
+export type * from "./protocol/generated.js";
+
+export type Account = v2.Account;
+export type AskForApproval = v2.AskForApproval;
+export type CommandExecutionRequestApprovalParams = v2.CommandExecutionRequestApprovalParams;
+export type CommandExecutionRequestApprovalResponse = v2.CommandExecutionRequestApprovalResponse;
+export type ConfigReadParams = v2.ConfigReadParams;
+export type ConfigReadResponse = v2.ConfigReadResponse;
+export type ConfigRequirementsReadResponse = v2.ConfigRequirementsReadResponse;
+export type FileChangeRequestApprovalParams = v2.FileChangeRequestApprovalParams;
+export type FileChangeRequestApprovalResponse = v2.FileChangeRequestApprovalResponse;
+export type GetAccountParams = v2.GetAccountParams;
+export type GetAccountResponse = v2.GetAccountResponse;
+export type ItemCompletedNotification = v2.ItemCompletedNotification;
+export type McpServerElicitationRequestParams = v2.McpServerElicitationRequestParams;
+export type McpServerElicitationRequestResponse = v2.McpServerElicitationRequestResponse;
+export type PermissionsRequestApprovalParams = v2.PermissionsRequestApprovalParams;
+export type PermissionsRequestApprovalResponse = v2.PermissionsRequestApprovalResponse;
+export type SandboxMode = v2.SandboxMode;
+export type ThreadItem = v2.ThreadItem;
+export type ThreadResumeParams = v2.ThreadResumeParams;
+export type ThreadResumeResponse = v2.ThreadResumeResponse;
+export type ThreadStartParams = v2.ThreadStartParams;
+export type ThreadStartResponse = v2.ThreadStartResponse;
+export type ThreadTokenUsage = v2.ThreadTokenUsage;
+export type ThreadTokenUsageUpdatedNotification = v2.ThreadTokenUsageUpdatedNotification;
+export type TokenUsageBreakdown = v2.TokenUsageBreakdown;
+export type ToolRequestUserInputParams = v2.ToolRequestUserInputParams;
+export type ToolRequestUserInputResponse = v2.ToolRequestUserInputResponse;
+export type Turn = v2.Turn;
+export type TurnCompletedNotification = v2.TurnCompletedNotification;
+export type TurnInterruptParams = v2.TurnInterruptParams;
+export type TurnInterruptResponse = v2.TurnInterruptResponse;
+export type TurnStartParams = v2.TurnStartParams;
+export type TurnStartResponse = v2.TurnStartResponse;
+export type TurnStartedNotification = v2.TurnStartedNotification;
+export type UserInput = v2.UserInput;
 
 /**
  * Codex App-Server uses JSON-RPC without the `"jsonrpc": "2.0"` field.

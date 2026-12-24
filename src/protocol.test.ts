@@ -12,63 +12,31 @@ import {
 import { PLAN_DISPLAY_NAMES } from "./subscription.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const schemaDir = path.resolve(__dirname, "..", "protocol", "schema");
+const snapshotPath = path.resolve(__dirname, "..", "protocol", "schema", "snapshot.json");
 
-interface SchemaBranch {
-  properties?: {
-    method?: {
-      enum?: string[];
-      const?: string;
-    };
-  };
+interface ProtocolSchemaSnapshot {
+  codexVersion: string;
+  experimental: boolean;
+  generatedBy: string;
+  jsonRpcDefinitions: string[];
+  clientRequests: string[];
+  clientNotifications: string[];
+  serverRequests: string[];
+  serverNotifications: string[];
+  planTypes: string[];
+  sandboxModes: string[];
 }
 
-interface SchemaDefinition {
-  oneOf?: SchemaBranch[];
-  anyOf?: SchemaBranch[];
-  enum?: string[];
+function loadSnapshot(): ProtocolSchemaSnapshot {
+  return JSON.parse(fs.readFileSync(snapshotPath, "utf8")) as ProtocolSchemaSnapshot;
 }
 
-interface SchemaBundle {
-  definitions: Record<string, SchemaDefinition>;
-}
-
-function loadSchemaBundle(filename: string): SchemaBundle {
-  const fullPath = path.join(schemaDir, filename);
-  return JSON.parse(fs.readFileSync(fullPath, "utf8")) as SchemaBundle;
-}
-
-function extractMethods(bundle: SchemaBundle, definitionName: string): Set<string> {
-  const def = bundle.definitions[definitionName];
-  assert.ok(def, `Expected schema definition "${definitionName}"`);
-  const branches = def.oneOf ?? def.anyOf ?? [];
-  const methods = new Set<string>();
-  for (const branch of branches) {
-    const methodProp = branch.properties?.method;
-    const method = methodProp?.const ?? methodProp?.enum?.[0];
-    if (typeof method === "string") {
-      methods.add(method);
-    }
-  }
-  return methods;
-}
-
-describe("generated protocol JSON schemas", () => {
-  const rootSchema = loadSchemaBundle("codex_app_server_protocol.schemas.json");
-  const v2Schema = loadSchemaBundle("codex_app_server_protocol.v2.schemas.json");
+describe("generated protocol JSON schema snapshot", () => {
+  const snapshot = loadSnapshot();
 
   it("includes metadata and JSON-RPC envelope definitions", () => {
-    const metadataPath = path.join(schemaDir, "metadata.json");
-    const metadata = JSON.parse(fs.readFileSync(metadataPath, "utf8")) as {
-      codexVersion: string;
-      bundles: string[];
-    };
-    assert.ok(metadata.codexVersion.length > 0);
-    assert.deepEqual(metadata.bundles, [
-      "codex_app_server_protocol.schemas.json",
-      "codex_app_server_protocol.v2.schemas.json",
-    ]);
-
+    assert.ok(snapshot.codexVersion.length > 0);
+    const defs = new Set(snapshot.jsonRpcDefinitions);
     for (const defName of [
       "JSONRPCMessage",
       "JSONRPCRequest",
@@ -77,12 +45,12 @@ describe("generated protocol JSON schemas", () => {
       "JSONRPCError",
       "JSONRPCErrorError",
     ]) {
-      assert.ok(rootSchema.definitions[defName], `Missing ${defName} in root schema`);
+      assert.ok(defs.has(defName), `Missing ${defName} in JSON-RPC definitions`);
     }
   });
 
   it("covers all client requests and notifications used by AppServerClient", () => {
-    const clientRequests = extractMethods(rootSchema, "ClientRequest");
+    const clientRequests = new Set(snapshot.clientRequests);
     for (const method of [
       "initialize",
       "account/read",
@@ -96,12 +64,12 @@ describe("generated protocol JSON schemas", () => {
       assert.ok(clientRequests.has(method), `ClientRequest schema missing "${method}"`);
     }
 
-    const clientNotifications = extractMethods(rootSchema, "ClientNotification");
+    const clientNotifications = new Set(snapshot.clientNotifications);
     assert.ok(clientNotifications.has("initialized"));
   });
 
   it("covers all server requests and notifications handled by AppServerClient", () => {
-    const serverRequests = extractMethods(rootSchema, "ServerRequest");
+    const serverRequests = new Set(snapshot.serverRequests);
     for (const method of [
       "item/commandExecution/requestApproval",
       "item/fileChange/requestApproval",
@@ -114,7 +82,7 @@ describe("generated protocol JSON schemas", () => {
       assert.ok(serverRequests.has(method), `ServerRequest schema missing "${method}"`);
     }
 
-    const serverNotifications = extractMethods(rootSchema, "ServerNotification");
+    const serverNotifications = new Set(snapshot.serverNotifications);
     for (const method of [
       "turn/started",
       "item/completed",
@@ -126,14 +94,21 @@ describe("generated protocol JSON schemas", () => {
   });
 
   it("maps every PlanType enum value from the v2 schema in PLAN_DISPLAY_NAMES", () => {
-    const planEnum = v2Schema.definitions.PlanType?.enum ?? [];
-    assert.ok(planEnum.length > 0, "Expected non-empty PlanType enum in v2 schema");
-    for (const plan of planEnum) {
+    assert.ok(snapshot.planTypes.length > 0, "Expected non-empty PlanType enum in snapshot");
+    for (const plan of snapshot.planTypes) {
       assert.ok(
         plan in PLAN_DISPLAY_NAMES,
         `PLAN_DISPLAY_NAMES missing PlanType "${plan}"`,
       );
     }
+  });
+
+  it("matches SandboxMode values", () => {
+    assert.deepEqual(snapshot.sandboxModes, [
+      "danger-full-access",
+      "read-only",
+      "workspace-write",
+    ]);
   });
 });
 
