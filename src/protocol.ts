@@ -1,40 +1,65 @@
-export type JsonRpcId = number | string;
+import type {
+  JSONRPCError,
+  JSONRPCErrorError,
+  JSONRPCMessage,
+  JSONRPCNotification,
+  JSONRPCRequest,
+  JSONRPCResponse,
+} from "./protocol/generated/jsonrpc.js";
+import type { RequestId } from "./protocol/generated/RequestId.js";
+
+export type * from "./protocol/generated/index.js";
+export type * from "./protocol/generated/jsonrpc.js";
+export type { JsonValue } from "./protocol/generated/serde_json/JsonValue.js";
+export type {
+  Account,
+  AskForApproval,
+  CommandExecutionRequestApprovalParams,
+  CommandExecutionRequestApprovalResponse,
+  ConfigReadParams,
+  ConfigReadResponse,
+  ConfigRequirementsReadResponse,
+  FileChangeRequestApprovalParams,
+  FileChangeRequestApprovalResponse,
+  GetAccountParams,
+  GetAccountResponse,
+  ItemCompletedNotification,
+  McpServerElicitationRequestParams,
+  McpServerElicitationRequestResponse,
+  PermissionsRequestApprovalParams,
+  PermissionsRequestApprovalResponse,
+  SandboxMode,
+  ThreadItem,
+  ThreadResumeParams,
+  ThreadResumeResponse,
+  ThreadStartParams,
+  ThreadStartResponse,
+  ThreadTokenUsage,
+  ThreadTokenUsageUpdatedNotification,
+  TokenUsageBreakdown,
+  ToolRequestUserInputParams,
+  ToolRequestUserInputResponse,
+  Turn,
+  TurnCompletedNotification,
+  TurnInterruptParams,
+  TurnInterruptResponse,
+  TurnStartParams,
+  TurnStartResponse,
+  TurnStartedNotification,
+  UserInput,
+} from "./protocol/generated/v2/index.js";
 
 /**
  * Codex App-Server uses JSON-RPC without the `"jsonrpc": "2.0"` field.
+ * These aliases map directly to the types generated from `codex app-server generate-json-schema`.
  */
-export interface JsonRpcRequest {
-  id: JsonRpcId;
-  method: string;
-  params?: unknown;
-}
-
-export interface JsonRpcNotification {
-  method: string;
-  params?: unknown;
-}
-
-export interface JsonRpcError {
-  code: number;
-  message: string;
-  data?: unknown;
-}
-
-export interface JsonRpcSuccessResponse {
-  id: JsonRpcId;
-  result: unknown;
-}
-
-export interface JsonRpcErrorResponse {
-  id: JsonRpcId;
-  error: JsonRpcError;
-}
-
-export type JsonRpcMessage =
-  | JsonRpcRequest
-  | JsonRpcNotification
-  | JsonRpcSuccessResponse
-  | JsonRpcErrorResponse;
+export type JsonRpcId = RequestId;
+export type JsonRpcRequest = JSONRPCRequest;
+export type JsonRpcNotification = JSONRPCNotification;
+export type JsonRpcError = JSONRPCErrorError;
+export type JsonRpcSuccessResponse = JSONRPCResponse;
+export type JsonRpcErrorResponse = JSONRPCError;
+export type JsonRpcMessage = JSONRPCMessage;
 
 export function isJsonRpcResponse(
   msg: JsonRpcMessage,
@@ -48,95 +73,4 @@ export function isJsonRpcRequest(msg: JsonRpcMessage): msg is JsonRpcRequest {
 
 export function isJsonRpcNotification(msg: JsonRpcMessage): msg is JsonRpcNotification {
   return !("id" in msg) && "method" in msg;
-}
-
-export interface InitializeResponse {
-  userAgent?: string;
-  [key: string]: unknown;
-}
-
-export interface ThreadStartResponse {
-  thread: {
-    id: string;
-    [key: string]: unknown;
-  };
-  model?: string;
-  cwd?: string;
-  [key: string]: unknown;
-}
-
-export interface TurnStartResponse {
-  turn: {
-    id: string;
-    status?: string;
-    [key: string]: unknown;
-  };
-}
-
-export type UserInput =
-  | { type: "text"; text: string; text_elements: unknown[] }
-  | { type: "localImage"; path: string }
-  | { type: "image"; url: string };
-
-export interface WireTokenUsageBreakdown {
-  totalTokens: number;
-  inputTokens: number;
-  cachedInputTokens: number;
-  cacheWriteInputTokens?: number;
-  outputTokens: number;
-  reasoningOutputTokens?: number;
-}
-
-export interface WireThreadTokenUsage {
-  total: WireTokenUsageBreakdown;
-  last: WireTokenUsageBreakdown;
-  modelContextWindow?: number | null;
-}
-
-export interface WireThreadItem {
-  type: string;
-  id?: string;
-  text?: string;
-  phase?: string | null;
-  changes?: Array<{
-    path?: string;
-    kind?: string | { type?: string };
-  }>;
-  [key: string]: unknown;
-}
-
-export interface WireTurn {
-  id: string;
-  status: "completed" | "interrupted" | "failed" | "inProgress";
-  items?: WireThreadItem[];
-  error?: { message?: string; [key: string]: unknown } | null;
-  durationMs?: number | null;
-}
-
-export interface GetAccountResponse {
-  account: {
-    type: string;
-    email?: string | null;
-    planType?: string | null;
-    workspaceName?: string | null;
-  } | null;
-  userId?: string | null;
-  requiresOpenaiAuth?: boolean;
-}
-
-export interface ConfigReadResponse {
-  config?: {
-    model?: string | null;
-    service_tier?: string | null;
-    features?: Record<string, unknown> | null;
-    [key: string]: unknown;
-  };
-}
-
-export interface ConfigRequirementsReadResponse {
-  supportsIndependentSpeedModes?: boolean;
-  requirements?: {
-    featureRequirements?: Record<string, boolean> | null;
-    [key: string]: unknown;
-  } | null;
 }

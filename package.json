@@ -47,10 +47,11 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); fs.cpSync('src/protocol/generated', 'dist/protocol/generated', { recursive: true });\" && chmod +x dist/cli.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
     "dev": "tsx src/cli.ts",
+    "generate:protocol": "node scripts/generate-protocol.mjs",
     "version": "node scripts/sync-plugin-version.mjs && git add .antigravity-plugin/plugin.json .claude-plugin/plugin.json"
   },
   "dependencies": {

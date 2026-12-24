@@ -1,4 +1,6 @@
-export type SandboxMode = "read-only" | "workspace-write" | "danger-full-access";
+import type { SandboxMode } from "./protocol.js";
+
+export type { SandboxMode };
 
 export type ApprovalPolicy = "untrusted" | "on-request" | "never";
 

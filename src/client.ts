@@ -1,21 +1,40 @@
 import path from "node:path";
 import {
+  type ApplyPatchApprovalResponse,
+  type CommandExecutionRequestApprovalResponse,
+  type ConfigReadParams,
   type ConfigReadResponse,
   type ConfigRequirementsReadResponse,
+  type ExecCommandApprovalResponse,
+  type FileChangeRequestApprovalResponse,
+  type GetAccountParams,
   type GetAccountResponse,
+  type InitializeParams,
   type InitializeResponse,
   isJsonRpcNotification,
   isJsonRpcRequest,
   isJsonRpcResponse,
+  type ItemCompletedNotification,
   type JsonRpcId,
   type JsonRpcMessage,
   type JsonRpcRequest,
+  type JsonValue,
+  type McpServerElicitationRequestResponse,
+  type PermissionsRequestApprovalResponse,
+  type ThreadItem,
+  type ThreadResumeParams,
+  type ThreadResumeResponse,
+  type ThreadStartParams,
   type ThreadStartResponse,
+  type ThreadTokenUsage,
+  type ThreadTokenUsageUpdatedNotification,
+  type ToolRequestUserInputResponse,
+  type TurnCompletedNotification,
+  type TurnInterruptParams,
+  type TurnStartedNotification,
+  type TurnStartParams,
   type TurnStartResponse,
   type UserInput,
-  type WireThreadItem,
-  type WireThreadTokenUsage,
-  type WireTurn,
 } from "./protocol.js";
 import type { JsonRpcTransport } from "./transport/base.js";
 import type {
@@ -91,22 +110,23 @@ function buildUserInputs(prompt: string, images: string[] | undefined, cwd: stri
   return inputs;
 }
 
-function extractFileChanges(item: WireThreadItem): FileChangeRecord[] {
+function extractFileChanges(item: ThreadItem): FileChangeRecord[] {
   if (item.type !== "fileChange" || !Array.isArray(item.changes)) return [];
   const results: FileChangeRecord[] = [];
   for (const ch of item.changes) {
     if (typeof ch.path !== "string") continue;
+    const rawKind = ch.kind as string | { type?: string } | undefined;
     let kind: string | undefined;
-    if (typeof ch.kind === "string") kind = ch.kind;
-    else if (ch.kind && typeof ch.kind === "object" && typeof ch.kind.type === "string") {
-      kind = ch.kind.type;
+    if (typeof rawKind === "string") kind = rawKind;
+    else if (rawKind && typeof rawKind === "object" && typeof rawKind.type === "string") {
+      kind = rawKind.type;
     }
     results.push(kind ? { path: ch.path, kind } : { path: ch.path });
   }
   return results;
 }
 
-function mapUsage(raw: WireThreadTokenUsage): TokenUsageSummary {
+function mapUsage(raw: ThreadTokenUsage): TokenUsageSummary {
   const src = raw.last ?? raw.total;
   return {
     inputTokens: src.inputTokens,
@@ -216,34 +236,30 @@ export class AppServerClient {
   }
 
   async initialize(timeoutMs = 5000): Promise<InitializeResponse> {
-    const res = await this.request<InitializeResponse>(
-      "initialize",
-      {
-        clientInfo: {
-          name: "codex-as-subagent",
-          title: "Codex as Subagent",
-          version: PACKAGE_VERSION,
-        },
-        capabilities: {
-          experimentalApi: true,
-        },
+    const params: InitializeParams = {
+      clientInfo: {
+        name: "codex-as-subagent",
+        title: "Codex as Subagent",
+        version: PACKAGE_VERSION,
       },
-      timeoutMs,
-    );
+      capabilities: {
+        experimentalApi: true,
+        requestAttestation: false,
+      },
+    };
+    const res = await this.request<InitializeResponse>("initialize", params, timeoutMs);
     this.notify("initialized");
     return res;
   }
 
   async getAccount(timeoutMs = 5000): Promise<GetAccountResponse> {
-    return await this.request<GetAccountResponse>(
-      "account/read",
-      { refreshToken: false },
-      timeoutMs,
-    );
+    const params: GetAccountParams = { refreshToken: false };
+    return await this.request<GetAccountResponse>("account/read", params, timeoutMs);
   }
 
   async getConfig(timeoutMs = 5000): Promise<ConfigReadResponse> {
-    return await this.request<ConfigReadResponse>("config/read", {}, timeoutMs);
+    const params: ConfigReadParams = {};
+    return await this.request<ConfigReadResponse>("config/read", params, timeoutMs);
   }
 
   async getConfigRequirements(timeoutMs = 5000): Promise<ConfigRequirementsReadResponse> {
@@ -269,16 +285,31 @@ export class AppServerClient {
     // Register non-interactive server request handler so the turn can NEVER hang waiting for user input.
     this.serverRequestHandler = (req) => {
       switch (req.method) {
-        case "item/commandExecution/requestApproval":
-        case "item/fileChange/requestApproval": {
+        case "item/commandExecution/requestApproval": {
           if (effectiveAlwaysApprove) {
-            this.sendResult(req.id, { decision: "accept" });
+            const response: CommandExecutionRequestApprovalResponse = { decision: "accept" };
+            this.sendResult(req.id, response);
           } else {
             declinedApprovals.push({
               method: req.method,
               summary: summarizeApprovalParams(req.method, req.params),
             });
-            this.sendResult(req.id, { decision: "decline" });
+            const response: CommandExecutionRequestApprovalResponse = { decision: "decline" };
+            this.sendResult(req.id, response);
+          }
+          break;
+        }
+        case "item/fileChange/requestApproval": {
+          if (effectiveAlwaysApprove) {
+            const response: FileChangeRequestApprovalResponse = { decision: "accept" };
+            this.sendResult(req.id, response);
+          } else {
+            declinedApprovals.push({
+              method: req.method,
+              summary: summarizeApprovalParams(req.method, req.params),
+            });
+            const response: FileChangeRequestApprovalResponse = { decision: "decline" };
+            this.sendResult(req.id, response);
           }
           break;
         }
@@ -287,7 +318,8 @@ export class AppServerClient {
             method: req.method,
             summary: summarizeApprovalParams(req.method, req.params),
           });
-          this.sendResult(req.id, { permissions: {}, scope: "turn" });
+          const response: PermissionsRequestApprovalResponse = { permissions: {}, scope: "turn" };
+          this.sendResult(req.id, response);
           break;
         }
         case "item/tool/requestUserInput": {
@@ -295,7 +327,8 @@ export class AppServerClient {
             method: req.method,
             summary: "tool requested interactive user input",
           });
-          this.sendResult(req.id, { answers: {} });
+          const response: ToolRequestUserInputResponse = { answers: {} };
+          this.sendResult(req.id, response);
           break;
         }
         case "mcpServer/elicitation/request": {
@@ -303,19 +336,47 @@ export class AppServerClient {
             method: req.method,
             summary: "MCP server requested interactive elicitation",
           });
-          this.sendResult(req.id, { action: "decline", content: null, _meta: null });
+          const response: McpServerElicitationRequestResponse = {
+            action: "decline",
+            content: null,
+            _meta: null,
+          };
+          this.sendResult(req.id, response);
           break;
         }
-        case "execCommandApproval":
-        case "applyPatchApproval": {
+        case "execCommandApproval": {
           if (effectiveAlwaysApprove) {
-            this.sendResult(req.id, { decision: "approved" });
+            const response: ExecCommandApprovalResponse = { decision: "approved" };
+            this.sendResult(req.id, response);
           } else {
             declinedApprovals.push({
               method: req.method,
               summary: summarizeApprovalParams(req.method, req.params),
             });
-            this.sendResult(req.id, { decision: "denied" });
+            const response: ExecCommandApprovalResponse = {
+              decision: {
+                denied: { rejection: "Declined in non-interactive subagent mode" },
+              },
+            };
+            this.sendResult(req.id, response);
+          }
+          break;
+        }
+        case "applyPatchApproval": {
+          if (effectiveAlwaysApprove) {
+            const response: ApplyPatchApprovalResponse = { decision: "approved" };
+            this.sendResult(req.id, response);
+          } else {
+            declinedApprovals.push({
+              method: req.method,
+              summary: summarizeApprovalParams(req.method, req.params),
+            });
+            const response: ApplyPatchApprovalResponse = {
+              decision: {
+                denied: { rejection: "Declined in non-interactive subagent mode" },
+              },
+            };
+            this.sendResult(req.id, response);
           }
           break;
         }
@@ -330,25 +391,32 @@ export class AppServerClient {
     };
 
     // Start or resume thread. Omit optional overrides so ~/.codex/config.toml defaults are inherited.
-    const threadParams: Record<string, unknown> = { cwd };
-    if (params.model !== undefined) threadParams.model = params.model;
-    if (params.serviceTier !== undefined) threadParams.serviceTier = params.serviceTier;
-    if (effectiveSandbox !== undefined) threadParams.sandbox = effectiveSandbox;
-    if (effectiveApproval !== undefined) threadParams.approvalPolicy = effectiveApproval;
-    if (params.developerInstructions !== undefined) {
-      threadParams.developerInstructions = params.developerInstructions;
-    }
-
-    let threadRes: ThreadStartResponse;
+    let threadRes: ThreadStartResponse | ThreadResumeResponse;
     if (params.threadId) {
-      threadRes = await this.request<ThreadStartResponse>("thread/resume", {
-        ...threadParams,
+      const resumeParams: ThreadResumeParams = {
         threadId: params.threadId,
+        cwd,
         excludeTurns: true,
-      });
+      };
+      if (params.model !== undefined) resumeParams.model = params.model;
+      if (params.serviceTier !== undefined) resumeParams.serviceTier = params.serviceTier;
+      if (effectiveSandbox !== undefined) resumeParams.sandbox = effectiveSandbox;
+      if (effectiveApproval !== undefined) resumeParams.approvalPolicy = effectiveApproval;
+      if (params.developerInstructions !== undefined) {
+        resumeParams.developerInstructions = params.developerInstructions;
+      }
+      threadRes = await this.request<ThreadResumeResponse>("thread/resume", resumeParams);
     } else {
-      if (params.ephemeral !== undefined) threadParams.ephemeral = params.ephemeral;
-      threadRes = await this.request<ThreadStartResponse>("thread/start", threadParams);
+      const startParams: ThreadStartParams = { cwd };
+      if (params.model !== undefined) startParams.model = params.model;
+      if (params.serviceTier !== undefined) startParams.serviceTier = params.serviceTier;
+      if (effectiveSandbox !== undefined) startParams.sandbox = effectiveSandbox;
+      if (effectiveApproval !== undefined) startParams.approvalPolicy = effectiveApproval;
+      if (params.developerInstructions !== undefined) {
+        startParams.developerInstructions = params.developerInstructions;
+      }
+      if (params.ephemeral !== undefined) startParams.ephemeral = params.ephemeral;
+      threadRes = await this.request<ThreadStartResponse>("thread/start", startParams);
     }
 
     const threadId = threadRes.thread?.id;
@@ -364,7 +432,7 @@ export class AppServerClient {
     const changedFiles: FileChangeRecord[] = [];
     const seenFiles = new Set<string>();
 
-    const recordChanges = (item: WireThreadItem) => {
+    const recordChanges = (item: ThreadItem) => {
       for (const ch of extractFileChanges(item)) {
         const key = `${ch.kind ?? ""}:${ch.path}`;
         if (!seenFiles.has(key)) {
@@ -374,7 +442,7 @@ export class AppServerClient {
       }
     };
 
-    const recordAgentMessage = (item: WireThreadItem) => {
+    const recordAgentMessage = (item: ThreadItem) => {
       if (item.type !== "agentMessage" || typeof item.text !== "string") return;
       latestAgentText = item.text;
       if (item.phase === "final_answer") {
@@ -409,11 +477,8 @@ export class AppServerClient {
       const interruptTurn = async (reason: string) => {
         if (activeTurnId && !this.closed) {
           try {
-            await this.request(
-              "turn/interrupt",
-              { threadId, turnId: activeTurnId },
-              2000,
-            );
+            const interruptParams: TurnInterruptParams = { threadId, turnId: activeTurnId };
+            await this.request("turn/interrupt", interruptParams, 2000);
           } catch {
             // Best-effort interrupt
           }
@@ -450,13 +515,13 @@ export class AppServerClient {
         if (p.threadId !== threadId) return;
 
         if (method === "turn/started") {
-          const turn = p.turn as WireTurn | undefined;
+          const { turn } = notifParams as TurnStartedNotification;
           if (turn?.id && !activeTurnId) activeTurnId = turn.id;
           return;
         }
 
         if (method === "item/completed") {
-          const item = p.item as WireThreadItem | undefined;
+          const { item } = notifParams as ItemCompletedNotification;
           if (!item) return;
           recordAgentMessage(item);
           recordChanges(item);
@@ -464,13 +529,13 @@ export class AppServerClient {
         }
 
         if (method === "thread/tokenUsage/updated") {
-          const tokenUsage = p.tokenUsage as WireThreadTokenUsage | undefined;
+          const { tokenUsage } = notifParams as ThreadTokenUsageUpdatedNotification;
           if (tokenUsage) usage = mapUsage(tokenUsage);
           return;
         }
 
         if (method === "turn/completed") {
-          const turn = p.turn as WireTurn | undefined;
+          const { turn } = notifParams as TurnCompletedNotification;
           if (!turn) return;
           if (activeTurnId && turn.id !== activeTurnId) return;
           activeTurnId = turn.id;
@@ -517,7 +582,7 @@ export class AppServerClient {
         }
       });
 
-      const turnStartParams: Record<string, unknown> = {
+      const turnStartParams: TurnStartParams = {
         threadId,
         input: buildUserInputs(params.prompt, params.images, cwd),
         cwd,
@@ -526,7 +591,9 @@ export class AppServerClient {
       if (params.effort !== undefined) turnStartParams.effort = params.effort;
       if (params.serviceTier !== undefined) turnStartParams.serviceTier = params.serviceTier;
       if (effectiveApproval !== undefined) turnStartParams.approvalPolicy = effectiveApproval;
-      if (params.outputSchema !== undefined) turnStartParams.outputSchema = params.outputSchema;
+      if (params.outputSchema !== undefined) {
+        turnStartParams.outputSchema = params.outputSchema as JsonValue;
+      }
 
       this.request<TurnStartResponse>("turn/start", turnStartParams)
         .then((turnRes) => {

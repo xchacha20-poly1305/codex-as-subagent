@@ -1,3 +1,4 @@
+import type { Account, PlanType } from "./protocol.js";
 import type {
   AccountStatus,
   FastModeStatus,
@@ -12,7 +13,7 @@ import type {
 export const FAST_MODE_FREE_PROMO_END = "2027-01-01T00:00:00.000Z";
 const FAST_MODE_FREE_PROMO_END_MS = Date.parse(FAST_MODE_FREE_PROMO_END);
 
-const PLAN_DISPLAY_NAMES: Record<string, string> = {
+export const PLAN_DISPLAY_NAMES: Record<PlanType, string> = {
   free: "Free",
   go: "Go",
   plus: "Plus",
@@ -88,7 +89,7 @@ export function getPlanDisplayName(planType?: string | null): string | undefined
   if (!planType) return undefined;
   const key = planType.trim().toLowerCase();
   if (!key) return undefined;
-  return PLAN_DISPLAY_NAMES[key] ?? planType;
+  return (PLAN_DISPLAY_NAMES as Record<string, string | undefined>)[key] ?? planType;
 }
 
 export function isBusinessPlan(planType?: string | null): boolean {
@@ -112,18 +113,21 @@ export interface RawAccountInfo {
   workspaceName?: string | null;
 }
 
-export function buildAccountStatus(raw?: RawAccountInfo | null): AccountStatus | undefined {
+export function buildAccountStatus(
+  raw?: Account | RawAccountInfo | null,
+): AccountStatus | undefined {
   if (!raw || typeof raw.type !== "string") return undefined;
-  const planType = typeof raw.planType === "string" ? raw.planType : undefined;
+  const info = raw as RawAccountInfo;
+  const planType = typeof info.planType === "string" ? info.planType : undefined;
   const planDisplayName = getPlanDisplayName(planType);
   return {
-    type: raw.type,
-    ...(raw.email ? { email: raw.email } : {}),
+    type: info.type,
+    ...(info.email ? { email: info.email } : {}),
     ...(planType ? { planType } : {}),
     ...(planDisplayName ? { planDisplayName } : {}),
     isBusiness: isBusinessPlan(planType),
     isEnterprise: isEnterprisePlan(planType),
-    ...(raw.workspaceName ? { workspaceName: raw.workspaceName } : {}),
+    ...(info.workspaceName ? { workspaceName: info.workspaceName } : {}),
   };
 }
 

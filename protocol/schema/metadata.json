@@ -1,0 +1,9 @@
+{
+  "codexVersion": "codex-cli 0.180.0",
+  "experimental": true,
+  "generatedBy": "scripts/generate-protocol.mjs",
+  "bundles": [
+    "codex_app_server_protocol.schemas.json",
+    "codex_app_server_protocol.v2.schemas.json"
+  ]
+}
