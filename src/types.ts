@@ -155,3 +155,19 @@ export interface BackendStatus {
   account?: AccountStatus;
   fastMode?: FastModeStatus;
 }
+
+export type JobStatus = "running" | "completed" | "interrupted" | "cancelled" | "failed";
+
+export interface JobSnapshot {
+  jobId: string;
+  status: JobStatus;
+  startedAt: string;
+  finishedAt?: string;
+  elapsedMs: number;
+  promptPreview: string;
+  profile?: string;
+  threadId?: string;
+  cwd?: string;
+  result?: RunResult;
+  error?: string;
+}

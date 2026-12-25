@@ -1,5 +1,6 @@
 export { AppServerClient } from "./client.js";
-export { startMcpServer, type McpServerDefaults } from "./mcp.js";
+export { JobManager, type JobManagerOptions, type SubagentRunner } from "./jobs.js";
+export { createMcpServer, startMcpServer, type McpServerDefaults } from "./mcp.js";
 export {
   BUILTIN_PROFILES,
   getProjectProfilesDir,

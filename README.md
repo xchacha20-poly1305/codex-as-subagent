@@ -112,8 +112,11 @@ Optional MCP server flags:
 - `--daemon-token-env <VAR>`: read bearer token from an environment variable
 - `--profile-dir <dir>`: add a custom directory of `*.md` profiles
 
-Exposed MCP tools:
-- `codex`: run a new turn or resume an existing `threadId` (supports `fast` / `serviceTier`)
+Exposed MCP tools (async job-based):
+- `codex`: start a new turn or resume an existing `threadId` asynchronously in the background and return a `jobId` immediately (supports `fast` / `serviceTier` and optional `waitMs` to wait briefly before returning)
+- `codex_result`: check status or retrieve the final result of a job by `jobId` (supports optional `waitMs` long-polling)
+- `codex_jobs`: list active and recent background jobs in the current MCP session
+- `codex_cancel`: cancel a running background job by `jobId` (sends `turn/interrupt` to Codex)
 - `codex_status`: check daemon & local `codex` CLI availability, account subscription (`planType`, `planDisplayName`, `isBusiness`, `isEnterprise`), and Fast mode availability/recommendation
 - `codex_profiles`: list available subagent profiles
 

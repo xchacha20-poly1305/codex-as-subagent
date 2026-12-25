@@ -42,13 +42,22 @@ Check `codex_status` (MCP) or `codex-as-subagent status` (CLI) to inspect `accou
 - **Before `2027-01-01` on Business / Enterprise plans** (`fastMode.recommended === true`): Fast mode (`priority`) has **no extra cost** during the promotion — **recommended** to enable (`fast: true` / `serviceTier: "priority"` in MCP, or `--fast` in CLI).
 - **Otherwise** (non-Business/Enterprise plans, on/after `2027-01-01`, or when `fastMode.requiresUserConfirmation === true`): Fast mode incurs extra usage/cost — **only** enable it after explicit user confirmation. Use `fast: false` / `--no-fast` (`serviceTier: "default"`) if you need to force standard speed.
 
-## Using MCP Mode (Preferred when configured)
+## Choosing MCP vs. CLI
 
-Call the `codex` MCP tool:
-- New session: `{ "prompt": "...", "profile": "explore" }`
-- Continue session: `{ "prompt": "...", "threadId": "<previous-threadId>" }`
-- Check backend: call `codex_status`
-- Discover profiles: call `codex_profiles`
+- **MCP Mode** is **asynchronous**: `codex` starts a background job and returns a `jobId` immediately (or waits up to `waitMs`), and you retrieve results with `codex_result`.
+- **If your harness is too trash to run MCP tools in the background** (e.g., its MCP tool runner is strictly synchronous/blocking with no background execution or push completion notifications, forcing you to burn turns polling `codex_result`), **stop fighting MCP and just go use the CLI** via your shell/command tool's background execution instead — that way your harness automatically notifies you when Codex finishes.
+
+## Using MCP Mode (Async)
+
+The MCP server runs Codex turns asynchronously in the background:
+
+- **Start a new session**: call `codex` with `{ "prompt": "...", "profile": "explore" }` → returns `{ "jobId": "...", "status": "running", ... }` immediately (pass `"waitMs": 5000` if you want to wait briefly for fast turns).
+- **Continue a session**: call `codex` with `{ "prompt": "...", "threadId": "<previous-threadId>" }`
+- **Check / wait for result**: call `codex_result` with `{ "jobId": "<jobId>", "waitMs": 30000 }` (omit `waitMs` for an immediate non-blocking status check). When `status === "completed"`, read `result.text` and `result.threadId`.
+- **List jobs**: call `codex_jobs` (optional `{ "status": "running" }`)
+- **Cancel a running job**: call `codex_cancel` with `{ "jobId": "<jobId>" }`
+- **Check backend**: call `codex_status`
+- **Discover profiles**: call `codex_profiles`
 
 ## Using CLI Mode
 
